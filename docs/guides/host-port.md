@@ -48,7 +48,7 @@ export interface HostMutation<V, R = unknown> {
 | `useSiblingSamples(datasetId)`                         | 샘플 순서(`{id}[]`). 이전 · 다음 샘플 이동(PageUp · PageDown)에 쓴다                           | 예     |
 | `useAnnotations(sampleId)`                             | 샘플의 어노테이션 행(`AnnotationRow[]`)                                                        | 예     |
 | `useReplaceAnnotations()`                              | `{sampleId, items: SaveItem[]}` 로 샘플의 어노테이션을 통째로 바꾼다. 편집기가 자동 저장한다   | 예     |
-| `useClasses(datasetId)`                                | 클래스(`TsClass[]`). 편집기는 `geometry_type` 이 `time_range` · `classification` 인 것을 쓴다  | 예     |
+| `useClasses(datasetId)`                                | 클래스(`TsClass[]`). 편집기는 `geometry_type` 이 `time_range` · `any` 인 것을 그린다           | 예     |
 | `useWritable(datasetId)`                               | 쓸 수 있는가와 잠긴 까닭(`manual` · `importing`). 잠기면 편집기 위에 띠가 뜨고 저장하지 않는다 | 예     |
 | `useTimeSeriesColumns(datasetId, sampleId, updatedAt)` | 시리즈의 열(`TimeSeriesColumns`: UTC ms 의 `ts` 와 채널마다의 값)                              | 예     |
 | `useFormatDateTime()`                                  | 시각 표시(`TsDateTimeFormat`)와 시간대                                                         | 예     |

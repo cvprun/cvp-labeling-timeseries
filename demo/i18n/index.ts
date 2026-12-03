@@ -2,10 +2,12 @@ import i18n from 'i18next';
 import LanguageDetector from 'i18next-browser-languagedetector';
 import {initReactI18next} from 'react-i18next';
 
+import {editorTsI18n} from '@cvprun/labeling-timeseries';
+
 import en from '~/i18n/locales/en.json';
 import ko from '~/i18n/locales/ko.json';
 
-/** 데모 앱의 문구 네임스페이스. 편집기의 문구는 편집기 묶음(`editorTsI18n` 등)이 따로 가진다. */
+/** 데모 앱의 문구 네임스페이스. 편집기의 문구는 편집기 묶음(`editorTsI18n`)이 따로 가진다. */
 export const DEMO_NS = 'demo';
 
 export const SUPPORTED_LANGUAGES = ['ko', 'en'] as const;
@@ -19,8 +21,11 @@ void i18n
   .use(LanguageDetector)
   .use(initReactI18next)
   .init({
-    resources: {ko: {[DEMO_NS]: ko}, en: {[DEMO_NS]: en}},
-    ns: [DEMO_NS],
+    resources: {
+      ko: {[DEMO_NS]: ko, [editorTsI18n.ns]: editorTsI18n.resources.ko},
+      en: {[DEMO_NS]: en, [editorTsI18n.ns]: editorTsI18n.resources.en},
+    },
+    ns: [DEMO_NS, editorTsI18n.ns],
     defaultNS: DEMO_NS,
     fallbackLng: 'en',
     supportedLngs: [...SUPPORTED_LANGUAGES],
