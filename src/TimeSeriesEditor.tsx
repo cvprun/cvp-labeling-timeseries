@@ -45,7 +45,7 @@ import {
   useSample,
   useSiblingSamples,
   useTimeSeriesColumns,
-  useUpdateSample,
+  useUpdateSampleStatus,
   useWritable,
 } from '@/host/hooks';
 import {useEditorI18n} from '@/i18n/useEditorI18n';
@@ -124,7 +124,7 @@ export default function TimeSeriesEditor({
   const {data: classes = []} = useClasses(sample?.dataset_id);
   const {data: serverAnnotations} = useAnnotations(sampleId);
   const replaceMutation = useReplaceAnnotations();
-  const updateSampleMutation = useUpdateSample(sampleId);
+  const updateStatusMutation = useUpdateSampleStatus(sampleId);
   const series = useTimeSeriesColumns(sample?.dataset_id, sampleId, sample?.updated_at);
   const {t} = useEditorI18n();
   const {saveErrorKind, errorText} = useHostErrors();
@@ -355,8 +355,9 @@ export default function TimeSeriesEditor({
       } else {
         setSaveState('dirty');
       }
+      // `sampleStatus` 묶음이 없으면 아무것도 하지 않는 변경이다(host/hooks.ts).
       if (sample?.status === 'unlabeled' && snapshot.length > 0) {
-        updateSampleMutation.mutate({status: 'in_progress'});
+        updateStatusMutation.mutate({status: 'in_progress'});
       }
     } catch (err) {
       setSaveState(saveErrorKind(err) === 'conflict' ? 'conflict' : 'failed');
@@ -368,7 +369,7 @@ export default function TimeSeriesEditor({
     writable,
     replaceMutation,
     sample?.status,
-    updateSampleMutation,
+    updateStatusMutation,
     saveErrorKind,
   ]);
 

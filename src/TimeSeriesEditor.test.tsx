@@ -3,6 +3,7 @@ import {useEffect, type ReactNode} from 'react';
 import {act, fireEvent, screen} from '@testing-library/react';
 import {afterEach, beforeEach, describe, expect, it, vi} from 'vitest';
 
+import type {TimeSeriesEditorHost} from '@/host/host';
 import {createFakeHost, renderWithHost} from '@/host/testing';
 import {stubVirtualLayout} from '@/lib/virtual-layout.testing';
 import {useTimeSeriesEditor} from '@/store/timeseries-editor';
@@ -93,7 +94,7 @@ const DATE_TIME = {
 };
 
 // 앱의 데이터 훅 대신 가짜 host 를 준다(docs/guides/editor-boundary.md).
-const HOST = createFakeHost({
+const HOST_PARTS = {
   useSample: () => ({data: SAMPLE, isLoading: false}),
   useSiblingSamples: () => ({data: SIBLINGS, isLoading: false}),
   useClasses: () => ({data: CLASSES, isLoading: false}),
@@ -103,14 +104,17 @@ const HOST = createFakeHost({
     mutateAsync: h.replace,
     isPending: false,
   }),
-  useUpdateSample: () => ({
-    mutate: h.updateSample,
-    mutateAsync: vi.fn(),
-    isPending: false,
-  }),
   useTimeSeriesColumns: () => SERIES,
   useFormatDateTime: () => DATE_TIME,
-});
+  sampleStatus: {
+    useUpdateSampleStatus: () => ({
+      mutate: h.updateSample,
+      mutateAsync: vi.fn(),
+      isPending: false,
+    }),
+  },
+} satisfies Partial<TimeSeriesEditorHost>;
+const HOST = createFakeHost(HOST_PARTS);
 
 // The canvas chart is not drawn in jsdom; the overlay is what the page wires up.
 // Like the real plot, children may be a render prop taking the plot area
@@ -141,7 +145,7 @@ class RO {
 }
 vi.stubGlobal('ResizeObserver', RO);
 
-function renderPage() {
+function renderPage(host: TimeSeriesEditorHost = HOST) {
   return renderWithHost(
     <TimeSeriesEditor
       sampleId="s1"
@@ -150,7 +154,7 @@ function renderPage() {
       onModeChange={h.setMode}
       onOpenSample={h.openSample}
     />,
-    HOST
+    host
   );
 }
 
@@ -454,5 +458,54 @@ describe('TimeSeriesEditor', () => {
         '',
       ]);
     });
+  });
+});
+
+describe('TimeSeriesEditor sample status bundle', () => {
+  const UNLABELED = {...SAMPLE, status: 'unlabeled' as const};
+
+  beforeEach(() => {
+    h.annotations = [];
+    h.mode = 'ranges';
+    h.replace.mockReset().mockResolvedValue([]);
+    h.updateSample.mockReset();
+    vi.spyOn(HTMLElement.prototype, 'clientHeight', 'get').mockReturnValue(400);
+  });
+
+  async function drawAndSave(host: TimeSeriesEditorHost) {
+    vi.useFakeTimers({shouldAdvanceTime: true});
+    renderPage(host);
+    const overlay = await screen.findByTestId('ts-overlay');
+    act(() => useTimeSeriesEditor.getState().setTool('range'));
+    fireEvent.pointerDown(overlay, {button: 0, clientX: 100, pointerId: 1});
+    fireEvent.pointerMove(overlay, {clientX: 300, pointerId: 1});
+    fireEvent.pointerUp(overlay, {clientX: 300, pointerId: 1});
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(1000);
+    });
+    vi.useRealTimers();
+  }
+
+  it('marks an unlabeled sample in progress after the first save', async () => {
+    await drawAndSave(
+      createFakeHost({
+        ...HOST_PARTS,
+        useSample: () => ({data: UNLABELED, isLoading: false}),
+      })
+    );
+    expect(h.replace).toHaveBeenCalled();
+    expect(h.updateSample).toHaveBeenCalledWith({status: 'in_progress'});
+  });
+
+  it('leaves the status alone without the bundle', async () => {
+    await drawAndSave(
+      createFakeHost({
+        ...HOST_PARTS,
+        useSample: () => ({data: UNLABELED, isLoading: false}),
+        sampleStatus: undefined,
+      })
+    );
+    expect(h.replace).toHaveBeenCalled();
+    expect(h.updateSample).not.toHaveBeenCalled();
   });
 });

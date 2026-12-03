@@ -39,13 +39,15 @@ function walk(dir) {
  * 경로로 바꾸고, 확장자가 없는 상대 경로에는 `.js`(폴더면 `/index.js`)를 붙인다.
  */
 export function rewriteSpecifiers(file, source) {
+  // tsc 는 `'..'` · `'.'` 처럼 폴더만 적은 경로도 낸다.
   return source.replace(
-    /(\bfrom\s*|\bimport\s*\(\s*|\bimport\s+)(['"])(@\/|\.\.?\/)([^'"]*)\2/g,
-    (_, lead, quote, head, rest) => {
-      const target =
-        head === '@/' ? join(OUT, rest) : resolve(dirname(file), head + rest);
+    /(\bfrom\s*|\bimport\s*\(\s*|\bimport\s+)(['"])(@\/[^'"]*|\.{1,2}(?:\/[^'"]*)?)\2/g,
+    (_, lead, quote, specifier) => {
+      const target = specifier.startsWith('@/')
+        ? join(OUT, specifier.slice(2))
+        : resolve(dirname(file), specifier);
       let path = relative(dirname(file), target).split(sep).join('/');
-      if (!path.startsWith('.')) path = `./${path}`;
+      if (!path.startsWith('.')) path = path === '' ? '.' : `./${path}`;
       if (!/\.(js|json|css)$/.test(path)) {
         path = existsSync(join(target, 'index.d.ts'))
           ? `${path}/index.js`

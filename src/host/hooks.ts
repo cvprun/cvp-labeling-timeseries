@@ -3,7 +3,24 @@
  * 시작하므로 훅 규칙 lint 가 그대로 적용된다.
  */
 import {useHost} from '@/host/context';
-import type {SaveErrorKind} from '@/host/host';
+import type {HostMutation, SaveErrorKind, TsSampleStatus} from '@/host/host';
+
+/** 선택 묶음이 없을 때 돌려주는 아무것도 하지 않는 변경. 모듈 상수라 렌더마다 같은 값이다. */
+const NOOP_MUTATION: HostMutation<never> = {
+  mutate: () => {},
+  mutateAsync: () => Promise.resolve(undefined),
+  isPending: false,
+};
+
+/** host 가 준 선택 묶음(docs/guides/host-port.md "선택 묶음"). */
+export interface TsHostFeatures {
+  sampleStatus: boolean;
+}
+
+export function useHostFeatures(): TsHostFeatures {
+  const host = useHost();
+  return {sampleStatus: host.sampleStatus !== undefined};
+}
 
 export function useSample(sampleId: string | undefined) {
   return useHost().useSample(sampleId);
@@ -25,8 +42,13 @@ export function useClasses(datasetId: string | undefined) {
   return useHost().useClasses(datasetId);
 }
 
-export function useUpdateSample(sampleId: string | undefined) {
-  return useHost().useUpdateSample(sampleId);
+/** 샘플의 작업 상태를 바꾼다. `sampleStatus` 묶음이 없으면 아무것도 하지 않는다. */
+export function useUpdateSampleStatus(
+  sampleId: string | undefined
+): HostMutation<{status: TsSampleStatus}> {
+  // host 는 편집기가 떠 있는 동안 바뀌지 않으므로 묶음의 있고 없음도 렌더마다 같다.
+  const feature = useHost().sampleStatus;
+  return feature ? feature.useUpdateSampleStatus(sampleId) : NOOP_MUTATION;
 }
 
 export function useWritable(datasetId: string | undefined) {
