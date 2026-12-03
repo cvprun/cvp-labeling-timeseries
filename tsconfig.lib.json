@@ -7,13 +7,17 @@
     "emitDeclarationOnly": true,
     "outDir": "./dist-lib",
     "rootDir": "./src",
-    "paths": {"@/*": ["./src/*"]}
+    "paths": {
+      "@/*": ["./src/*"]
+    }
   },
   "include": ["src"],
   "exclude": [
     "src/**/*.test.ts",
     "src/**/*.test.tsx",
     "src/**/*.stories.tsx",
+    "src/**/*.testing.ts",
+    "src/**/testing.tsx",
     "src/test"
   ]
 }

@@ -1,0 +1,117 @@
+{
+  "annotate": {
+    "conflict": {
+      "message": "다른 곳에서 변경되어 충돌이 발생했습니다."
+    },
+    "help": {
+      "nextSample": "다음 샘플",
+      "prevSample": "이전 샘플"
+    },
+    "redo": "다시 실행",
+    "save": "저장",
+    "saveFailed": "어노테이션 저장 실패",
+    "saved": "저장됨",
+    "saving": "저장 중…",
+    "tools": {
+      "event": "이벤트",
+      "range": "구간",
+      "select": "선택",
+      "timeZoom": "확대"
+    },
+    "ts": {
+      "appliesTo": "적용 채널",
+      "channels": "채널",
+      "chart": "시계열 차트",
+      "classes": "클래스",
+      "createClasses": "클래스 만들기",
+      "deleteLabel": "라벨 삭제",
+      "deleteLabels": "라벨 삭제",
+      "duration": "길이",
+      "end": "끝",
+      "event": "이벤트(순간)",
+      "fact": {
+        "interval": "간격",
+        "irregular": "불규칙",
+        "missing": "결측",
+        "rows": "행",
+        "span": "기간"
+      },
+      "filter": {
+        "all": "전체",
+        "channel": "채널 한정",
+        "event": "이벤트",
+        "global": "전체 채널"
+      },
+      "hideChannel": "채널 숨기기",
+      "labelClass": "선택한 라벨의 클래스",
+      "labels": "라벨",
+      "loadFailed": "시리즈를 불러오지 못했습니다: {{reason}}",
+      "loading": "시리즈를 불러오는 중…",
+      "mode": {
+        "label": "편집 모드",
+        "ranges": "구간",
+        "windows": "윈도우"
+      },
+      "multiSelected": "라벨 {{count}}개 선택됨",
+      "noClasses": "이 데이터셋에는 아직 시간 구간 클래스가 없습니다.",
+      "noMeta": "이 샘플에는 시계열 메타데이터가 없습니다. 시계열 카드로 다시 올려 주세요.",
+      "normalize": "채널별 정규화",
+      "overview": "전체 시리즈 — 끌어서 보기 이동",
+      "pickClassFirst": "그리기 전에 클래스를 고르거나 만드세요.",
+      "range": "{{from}} – {{to}}",
+      "role": {
+        "covariate_known": "미래도 앎",
+        "covariate_past": "과거만 앎"
+      },
+      "rulerHint": "여기를 끌면: 전체 채널",
+      "scopeAll": "전체 채널",
+      "selection": "선택한 라벨",
+      "start": "시작",
+      "tools": "도구",
+      "view": {
+        "overlay": "겹침",
+        "overlayHint": "모든 채널을 한 차트에",
+        "stack": "스택",
+        "stackHint": "채널마다 한 행 — 행 안을 끌면 그 채널에만 라벨",
+        "table": "표",
+        "tableHint": "보이는 범위의 행을 표로 — 행을 골라 라벨 생성"
+      },
+      "viewMode": "보기 모드",
+      "windows": {
+        "empty": "해당하는 윈도우가 없습니다.",
+        "filterAll": "전체 {{count}}",
+        "filterTodo": "미분류 {{count}}",
+        "hint": "클래스를 고르면 다음 미분류 윈도우로 넘어갑니다. 윈도우 크기는 학습 때 입력 길이가 됩니다.",
+        "max": "최대",
+        "nextPage": "다음 페이지",
+        "pages": "윈도우 페이지",
+        "pick": "분류할 윈도우를 고르세요.",
+        "position": "윈도우 {{n}} / {{total}}",
+        "prevPage": "이전 페이지",
+        "prob": "확신 {{prob}}%",
+        "progress": "분류됨 {{done}} / {{total}}",
+        "size": "윈도우",
+        "stride": "간격",
+        "title": "윈도우",
+        "unlabeled": "미분류"
+      },
+      "table": {
+        "empty": "이 범위에 행이 없습니다.",
+        "time": "시각",
+        "labels": "라벨",
+        "selection": "{{count}}행 · {{start}} – {{end}}",
+        "createRange": "구간 만들기",
+        "clearSelection": "선택 해제",
+        "csv": "CSV",
+        "csvHint": "보이는 범위를 화면의 채널만 담아 내려받습니다(숨긴 채널 제외)",
+        "csvTooMany": "{{max}}행 초과 — 범위를 좁히거나 데이터셋 내보내기를 쓰세요."
+      }
+    },
+    "undo": "실행 취소",
+    "unsavedChanges": "저장되지 않은 변경 사항"
+  },
+  "datasetLock": {
+    "editorLocked": "잠긴 데이터셋이라 저장할 수 없습니다. 바꾸려면 데이터셋 설정에서 잠금을 푸세요.",
+    "editorImporting": "공개 데이터셋을 가져오는 중이라 저장할 수 없습니다."
+  }
+}

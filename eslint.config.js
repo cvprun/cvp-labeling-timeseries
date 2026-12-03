@@ -15,7 +15,7 @@ const GUIDE = 'docs/guides/demo-app.md 를 본다.';
  * 읽기 · effect 안 setState · 수동 메모 보존)을 이 파일들만 끈다. 동작을 바꾸지 않고 옮겼기 때문이다.
  * 새 코드에는 넓히지 않는다.
  */
-const COMPILER_EXCEPTIONS = [];
+const COMPILER_EXCEPTIONS = ['src/TimeSeriesEditor.tsx'];
 
 export default defineConfig([
   globalIgnores([

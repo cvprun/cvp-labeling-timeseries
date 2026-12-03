@@ -160,7 +160,12 @@ execFileSync(
   [
     '--input-type=module',
     '-e',
-    "import {build} from 'vite'; await build({root: process.cwd(), configFile: false, logLevel: 'warn'});",
+    // 소비자처럼 React 플러그인을 쓴다(의존성의 "use client" 지시문을 플러그인이 처리한다).
+    [
+      "import {build} from 'vite';",
+      "import react from '@vitejs/plugin-react';",
+      'await build({root: process.cwd(), configFile: false, logLevel: "warn", plugins: [react()]});',
+    ].join(' '),
   ],
   {cwd: SMOKE, stdio: 'inherit'}
 );

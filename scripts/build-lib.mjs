@@ -2,7 +2,7 @@
  * npm 라이브러리 빌드(`npm run build:lib`). dist-lib/ 에 아래를 만든다(docs/guides/publishing.md).
  *
  * 1. JS: vite lib 모드(vite.lib.config.ts). 진입점은 package.json 의 exports 를 따른다
- * 2. 타입 선언: tsc(tsconfig.lib.json). `@/…` 별칭을 상대 경로로 바꾼다
+ * 2. 타입 선언: tsc(tsconfig.lib.json). `@/…` 별칭을 상대 경로로 바꾸고 `.js` 확장자를 붙인다
  * 3. CSS: style.css(Tailwind CLI 로 컴파일) · theme.css(Tailwind 소비자용 원본)
  *
  * 세 저장소에서 같은 파일이다.
@@ -10,6 +10,7 @@
 import {execFileSync} from 'node:child_process';
 import {
   copyFileSync,
+  existsSync,
   readdirSync,
   readFileSync,
   rmSync,
@@ -33,13 +34,26 @@ function walk(dir) {
   });
 }
 
-/** 선언 파일의 `@/x` 를 그 파일에서 본 상대 경로(`./x` · `../x`)로 바꾼다. */
-export function rewriteAliases(file, source) {
-  return source.replace(/(['"])@\/([^'"]+)\1/g, (_, quote, target) => {
-    let path = relative(dirname(file), join(OUT, target)).split(sep).join('/');
-    if (!path.startsWith('.')) path = `./${path}`;
-    return `${quote}${path}${quote}`;
-  });
+/**
+ * 선언 파일 `file` 의 상대 · 별칭 경로를 Node ESM 이 읽는 꼴로 바꾼다. `@/x` 는 그 파일에서 본 상대
+ * 경로로 바꾸고, 확장자가 없는 상대 경로에는 `.js`(폴더면 `/index.js`)를 붙인다.
+ */
+export function rewriteSpecifiers(file, source) {
+  return source.replace(
+    /(\bfrom\s*|\bimport\s*\(\s*|\bimport\s+)(['"])(@\/|\.\.?\/)([^'"]*)\2/g,
+    (_, lead, quote, head, rest) => {
+      const target =
+        head === '@/' ? join(OUT, rest) : resolve(dirname(file), head + rest);
+      let path = relative(dirname(file), target).split(sep).join('/');
+      if (!path.startsWith('.')) path = `./${path}`;
+      if (!/\.(js|json|css)$/.test(path)) {
+        path = existsSync(join(target, 'index.d.ts'))
+          ? `${path}/index.js`
+          : `${path}.js`;
+      }
+      return `${lead}${quote}${path}${quote}`;
+    }
+  );
 }
 
 rmSync(OUT, {recursive: true, force: true});
@@ -49,7 +63,7 @@ run('vite', ['build', '-c', 'vite.lib.config.ts', '--logLevel', 'warn']);
 run('tsc', ['-p', 'tsconfig.lib.json']);
 for (const file of walk(OUT).filter(f => f.endsWith('.d.ts'))) {
   const source = readFileSync(file, 'utf8');
-  const next = rewriteAliases(file, source);
+  const next = rewriteSpecifiers(file, source);
   if (next !== source) writeFileSync(file, next);
 }
 

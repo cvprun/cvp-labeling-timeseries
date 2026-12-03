@@ -1,0 +1,117 @@
+{
+  "annotate": {
+    "conflict": {
+      "message": "Changed elsewhere — your edits conflict."
+    },
+    "help": {
+      "nextSample": "Next sample",
+      "prevSample": "Previous sample"
+    },
+    "redo": "Redo",
+    "save": "Save",
+    "saveFailed": "Failed to save annotations",
+    "saved": "Saved",
+    "saving": "Saving...",
+    "tools": {
+      "event": "Event",
+      "range": "Range",
+      "select": "Select",
+      "timeZoom": "Zoom"
+    },
+    "ts": {
+      "appliesTo": "Applies to channels",
+      "channels": "Channels",
+      "chart": "Time-series chart",
+      "classes": "Classes",
+      "createClasses": "Create classes",
+      "deleteLabel": "Delete label",
+      "deleteLabels": "Delete labels",
+      "duration": "Length",
+      "end": "End",
+      "event": "Event (instant)",
+      "fact": {
+        "interval": "Interval",
+        "irregular": "irregular",
+        "missing": "Missing",
+        "rows": "Rows",
+        "span": "Span"
+      },
+      "filter": {
+        "all": "All",
+        "channel": "Channel only",
+        "event": "Events",
+        "global": "All channels"
+      },
+      "hideChannel": "Hide channel",
+      "labelClass": "Class of the selected label",
+      "labels": "Labels",
+      "loadFailed": "Could not load the series: {{reason}}",
+      "loading": "Loading the series…",
+      "mode": {
+        "label": "Editor mode",
+        "ranges": "Ranges",
+        "windows": "Windows"
+      },
+      "multiSelected": "{{count}} labels selected",
+      "noClasses": "This dataset has no time-range classes yet.",
+      "noMeta": "This sample has no time-series metadata. Upload it again through the time-series card.",
+      "normalize": "Normalize per channel",
+      "overview": "Whole series — drag to move the view",
+      "pickClassFirst": "Pick or create a class before drawing.",
+      "range": "{{from}} – {{to}}",
+      "role": {
+        "covariate_known": "known ahead",
+        "covariate_past": "past only"
+      },
+      "rulerHint": "Drag here: all channels",
+      "scopeAll": "all channels",
+      "selection": "Selected label",
+      "start": "Start",
+      "tools": "Tools",
+      "view": {
+        "overlay": "Overlaid",
+        "overlayHint": "All channels in one chart",
+        "stack": "Stacked",
+        "stackHint": "One row per channel; drag inside a row to label that channel only",
+        "table": "Table",
+        "tableHint": "Rows of the visible range as a table; select rows to label them"
+      },
+      "viewMode": "View mode",
+      "windows": {
+        "empty": "No windows match.",
+        "filterAll": "All {{count}}",
+        "filterTodo": "Unlabeled {{count}}",
+        "hint": "Picking a class moves on to the next unlabeled window. The window size is the input length used for training.",
+        "max": "max",
+        "nextPage": "Next page",
+        "pages": "Window pages",
+        "pick": "Pick a window to classify it.",
+        "position": "Window {{n}} / {{total}}",
+        "prevPage": "Previous page",
+        "prob": "{{prob}}% confident",
+        "progress": "Classified {{done}} / {{total}}",
+        "size": "Window",
+        "stride": "Step",
+        "title": "Windows",
+        "unlabeled": "Unlabeled"
+      },
+      "table": {
+        "empty": "No rows in this range",
+        "time": "Time",
+        "labels": "Labels",
+        "selection": "{{count}} rows · {{start}} – {{end}}",
+        "createRange": "Create range",
+        "clearSelection": "Clear selection",
+        "csv": "CSV",
+        "csvHint": "Download the visible range with the shown channels (hidden channels are left out)",
+        "csvTooMany": "Over {{max}} rows — narrow the range or use the dataset export"
+      }
+    },
+    "undo": "Undo",
+    "unsavedChanges": "Unsaved changes"
+  },
+  "datasetLock": {
+    "editorLocked": "This dataset is locked, so changes cannot be saved. Unlock it in the dataset settings to make changes.",
+    "editorImporting": "A public dataset is being imported, so changes cannot be saved."
+  }
+}

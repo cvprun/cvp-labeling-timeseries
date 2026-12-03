@@ -1,0 +1,298 @@
+import {useEffect, useRef, useState, type ReactNode} from 'react';
+
+import uPlot from 'uplot';
+
+import 'uplot/dist/uPlot.min.css';
+
+import {sysChartTheme} from '@/lib/chart-theme';
+import {alignedBuckets} from '@/lib/downsample';
+import {niceTicks} from '@/lib/scale';
+import {cn} from '@/ui/cn';
+
+export interface PlotChannel {
+  name: string;
+  color: string;
+  values: Float64Array;
+}
+
+/** Plot area inside the component box, CSS px. */
+export interface PlotArea {
+  left: number;
+  top: number;
+  width: number;
+  height: number;
+}
+
+export interface TimeSeriesPlotProps {
+  ts: Float64Array;
+  channels: PlotChannel[];
+  /** Visible range (UTC ms). */
+  range: [number, number];
+  height: number;
+  /** Every channel on its own 0–1 scale; otherwise one shared axis. */
+  normalize?: boolean;
+  showXAxis?: boolean;
+  timeZone: string;
+  /** Tick label for an x tick. */
+  formatTick: (ms: number, dayStart: boolean) => string;
+  dark?: boolean;
+  ariaLabel?: string;
+  onCursor?: (ms: number | null) => void;
+  onArea?: (area: PlotArea) => void;
+  /** Zoom (factor < 1 = in) around `ms`, or pan by `deltaMs` with Shift. */
+  onZoom?: (ms: number, factor: number) => void;
+  onPan?: (deltaMs: number) => void;
+  /** Layers drawn over the plot area (labels, handles, cursor); a function receives the area. */
+  children?: ReactNode | ((area: PlotArea) => ReactNode);
+  className?: string;
+}
+
+const Y_AXIS_SIZE = 52;
+const X_AXIS_SIZE = 24;
+const WHEEL_ZOOM = 1.2;
+
+/**
+ * uPlot line chart of one or more channels over a controlled time range. The
+ * data are min/max-bucketed to the plot width on every range change, so a
+ * five-million-row series draws as fast as a short one (roadmap D7·D8). The
+ * instance is rebuilt only when the channel set or layout changes.
+ */
+export default function TimeSeriesPlot({
+  ts,
+  channels,
+  range,
+  height,
+  normalize = true,
+  showXAxis = true,
+  timeZone,
+  formatTick,
+  dark = false,
+  ariaLabel,
+  onCursor,
+  onArea,
+  onZoom,
+  onPan,
+  children,
+  className,
+}: TimeSeriesPlotProps) {
+  const hostRef = useRef<HTMLDivElement | null>(null);
+  const wrapRef = useRef<HTMLDivElement | null>(null);
+  const plotRef = useRef<uPlot | null>(null);
+  const [area, setArea] = useState<PlotArea | null>(null);
+  const latest = useRef({
+    ts,
+    channels,
+    range,
+    timeZone,
+    formatTick,
+    onCursor,
+    onArea,
+    onZoom,
+    onPan,
+  });
+
+  useEffect(() => {
+    latest.current = {
+      ts,
+      channels,
+      range,
+      timeZone,
+      formatTick,
+      onCursor,
+      onArea,
+      onZoom,
+      onPan,
+    };
+  });
+
+  const signature = [
+    channels.map(c => `${c.name}:${c.color}`).join('|'),
+    normalize,
+    showXAxis,
+    height,
+    dark,
+  ].join('/');
+
+  // Build the chart.
+  useEffect(() => {
+    const host = hostRef.current;
+    if (!host) return;
+    const theme = sysChartTheme(dark);
+    const specs = latest.current.channels;
+
+    const reportArea = (u: uPlot) => {
+      const ratio = window.devicePixelRatio || 1;
+      const next = {
+        left: u.bbox.left / ratio,
+        top: u.bbox.top / ratio,
+        width: u.bbox.width / ratio,
+        height: u.bbox.height / ratio,
+      };
+      setArea(next);
+      latest.current.onArea?.(next);
+    };
+
+    const scales: uPlot.Scales = {
+      x: {
+        time: false,
+        auto: false,
+        range: () => [latest.current.range[0], latest.current.range[1]],
+      },
+    };
+    specs.forEach((_, i) => {
+      if (normalize || i === 0) scales[normalize ? `y${i}` : 'y'] = {auto: true};
+    });
+
+    const plot = new uPlot(
+      {
+        width: host.clientWidth || 600,
+        height,
+        legend: {show: false},
+        padding: [8, 8, showXAxis ? 0 : 4, 0],
+        cursor: {
+          drag: {x: false, y: false, setScale: false},
+          points: {show: false},
+          y: false,
+        },
+        scales,
+        axes: [
+          {
+            show: showXAxis,
+            size: X_AXIS_SIZE,
+            stroke: theme.axis,
+            grid: {stroke: theme.grid, width: 1},
+            ticks: {show: false},
+            splits: u => {
+              const [from, to] = latest.current.range;
+              return niceTicks(
+                from,
+                to,
+                u.bbox.width / (window.devicePixelRatio || 1),
+                latest.current.timeZone
+              ).map(t => t.ms);
+            },
+            values: (_u, splits) =>
+              splits.map(ms => {
+                const [from, to] = latest.current.range;
+                const ticks = niceTicks(from, to, 1e6, latest.current.timeZone);
+                const dayStart = ticks.find(t => t.ms === ms)?.dayStart ?? false;
+                return latest.current.formatTick(ms, dayStart);
+              }),
+          },
+          {
+            scale: normalize ? 'y0' : 'y',
+            size: Y_AXIS_SIZE,
+            stroke: theme.axis,
+            grid: {stroke: theme.grid, width: 1},
+            ticks: {show: false},
+          },
+        ],
+        series: [
+          {},
+          ...specs.map((spec, i) => ({
+            label: spec.name,
+            scale: normalize ? `y${i}` : 'y',
+            stroke: spec.color,
+            width: i === 0 ? 1.5 : 1.2,
+            spanGaps: false,
+            points: {show: false},
+          })),
+        ],
+        hooks: {
+          ready: [reportArea],
+          setSize: [reportArea],
+          setCursor: [
+            u => {
+              const left = u.cursor.left;
+              latest.current.onCursor?.(
+                left == null || left < 0 ? null : u.posToVal(left, 'x')
+              );
+            },
+          ],
+        },
+      },
+      [[], ...specs.map(() => [])] as unknown as uPlot.AlignedData,
+      host
+    );
+    plotRef.current = plot;
+
+    const ro = new ResizeObserver(entries => {
+      const width = Math.floor(entries[0]?.contentRect.width ?? 0);
+      if (width > 0 && width !== plot.width) plot.setSize({width, height});
+    });
+    ro.observe(host);
+
+    return () => {
+      ro.disconnect();
+      plot.destroy();
+      plotRef.current = null;
+    };
+  }, [signature]); // eslint-disable-line react-hooks/exhaustive-deps -- rebuilt only when the layout changes
+
+  // Feed data for the visible range.
+  const [from, to] = range;
+  useEffect(() => {
+    const plot = plotRef.current;
+    if (!plot) return;
+    const buckets = Math.max(
+      50,
+      Math.floor(plot.bbox.width / (window.devicePixelRatio || 1))
+    );
+    const {x, ys} = alignedBuckets(
+      ts,
+      channels.map(c => c.values),
+      from,
+      to,
+      buckets
+    );
+    plot.setData([x, ...ys] as unknown as uPlot.AlignedData, true);
+  }, [ts, channels, from, to, signature, area?.width]);
+
+  // Wheel: zoom around the pointer, Shift pans. Non-passive so the page does not scroll.
+  useEffect(() => {
+    const wrap = wrapRef.current;
+    if (!wrap) return;
+    const onWheel = (e: WheelEvent) => {
+      const plot = plotRef.current;
+      const {range: r, onZoom: zoom, onPan: pan} = latest.current;
+      if (!plot || (!zoom && !pan)) return;
+      e.preventDefault();
+      const rect = plot.over.getBoundingClientRect();
+      const span = r[1] - r[0];
+      if (e.shiftKey || Math.abs(e.deltaX) > Math.abs(e.deltaY)) {
+        const delta = e.shiftKey ? e.deltaY || e.deltaX : e.deltaX;
+        pan?.((delta / Math.max(1, rect.width)) * span);
+        return;
+      }
+      const ms = r[0] + ((e.clientX - rect.left) / Math.max(1, rect.width)) * span;
+      zoom?.(ms, e.deltaY > 0 ? WHEEL_ZOOM : 1 / WHEEL_ZOOM);
+    };
+    wrap.addEventListener('wheel', onWheel, {passive: false});
+    return () => wrap.removeEventListener('wheel', onWheel);
+  }, []);
+
+  return (
+    <div
+      ref={wrapRef}
+      role="img"
+      aria-label={ariaLabel}
+      className={cn('relative w-full', className)}
+      style={{height}}
+    >
+      <div ref={hostRef} className="absolute inset-0" />
+      {area && children && (
+        <div
+          className="absolute"
+          style={{
+            left: area.left,
+            top: area.top,
+            width: area.width,
+            height: area.height,
+          }}
+        >
+          {typeof children === 'function' ? children(area) : children}
+        </div>
+      )}
+    </div>
+  );
+}
