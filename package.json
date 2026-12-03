@@ -49,7 +49,7 @@
     "dev": "vite",
     "build": "tsc -b && vite build",
     "build:lib": "node scripts/build-lib.mjs",
-    "preview": "wrangler pages dev dist --port 48921 --ip 127.0.0.1",
+    "preview": "wrangler pages dev dist --port 48921 --ip 127.0.0.1 --compatibility-date 2026-11-29",
     "lint": "eslint . --max-warnings 0",
     "format": "prettier --write .",
     "format:check": "prettier --check .",

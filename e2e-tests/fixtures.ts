@@ -1,6 +1,6 @@
 import {expect, test as base, type Page} from '@playwright/test';
 
-/** 페이지의 콘솔 오류 · 미처리 예외 · CSP 위반을 모은다. 시험 끝에 비어 있어야 한다. */
+/** 페이지의 콘솔 오류 · 경고 · 미처리 예외 · CSP 위반을 모은다. 시험 끝에 비어 있어야 한다. */
 export interface PageProblems {
   errors: string[];
 }
@@ -8,7 +8,10 @@ export interface PageProblems {
 async function watchProblems(page: Page): Promise<PageProblems> {
   const problems: PageProblems = {errors: []};
   page.on('console', message => {
-    if (message.type() === 'error') problems.errors.push(`console: ${message.text()}`);
+    // 경고도 오류와 같이 본다.
+    if (message.type() === 'error' || message.type() === 'warning') {
+      problems.errors.push(`console ${message.type()}: ${message.text()}`);
+    }
   });
   page.on('pageerror', error => problems.errors.push(`pageerror: ${error.message}`));
   await page.exposeFunction('__reportCspViolation', (detail: string) => {
@@ -24,14 +27,18 @@ async function watchProblems(page: Page): Promise<PageProblems> {
   return problems;
 }
 
-/** 시험마다 문제 목록을 주고, 끝나면 비어 있는지 본다. 언어는 한국어로 고정한다. */
+/** 시험마다 콘솔 오류 · 미처리 예외 · CSP 위반을 모으고, 끝나면 비어 있는지 본다. 언어는 한국어로 고정한다. */
 export const test = base.extend<{problems: PageProblems}>({
   locale: 'ko-KR',
-  problems: async ({page}, use) => {
-    const problems = await watchProblems(page);
-    await use(problems);
-    expect(problems.errors).toEqual([]);
-  },
+  // 모든 시험에 건다(시험이 `problems` 를 받지 않아도 끝에 본다).
+  problems: [
+    async ({page}, use) => {
+      const problems = await watchProblems(page);
+      await use(problems);
+      expect(problems.errors).toEqual([]);
+    },
+    {auto: true},
+  ],
 });
 
 export {expect};
