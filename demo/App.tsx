@@ -105,8 +105,9 @@ export default function App() {
       <main className="flex min-h-0 flex-1 flex-col">
         {open ? (
           <Suspense fallback={null}>
+            {/* 샘플을 옮겨도 편집기를 다시 만들지 않는다(labeling 처럼). CVP 를 읽으면 다시 만든다. */}
             <EditorScreen
-              key={`${open.id}:${state.loadRevision}`}
+              key={state.loadRevision}
               sampleId={open.id}
               mode={mode}
               onModeChange={setMode}

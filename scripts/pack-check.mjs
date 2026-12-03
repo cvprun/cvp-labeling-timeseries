@@ -5,10 +5,13 @@
  * 1. publint · attw(타입 진입점) 경고 0
  * 2. tarball 목록: dist-lib/ · package.json · README · LICENSE 만 든다
  * 3. dist-lib 의 JS 가 가져오는 패키지가 모두 dependencies · peerDependencies 에 있다
- * 4. 스모크: tarball 을 풀어 둔 최소 프로젝트에서 진입점마다 tsc 와 vite build 가 통과한다
+ * 4. 스모크: tarball 을 풀어 둔 최소 프로젝트에서 진입점마다 tsc 와 vite build 가 경고 없이 통과한다. 조각
+ *    크기 경고의 한도는 `package.json` 의 `config.smokeChunkSizeWarningLimit`(kB, 없으면 Vite 기본 500)다
+ * 5. 브라우저 스모크: `scripts/pack-smoke-browser.mjs` 가 있는 저장소만(3D 의 워커 · wasm)
  */
 import {execFileSync} from 'node:child_process';
 import {
+  existsSync,
   mkdirSync,
   readdirSync,
   readFileSync,
@@ -25,6 +28,7 @@ const BIN = join(ROOT, 'node_modules', '.bin');
 const SMOKE = join(ROOT, '.pack-smoke');
 const info = packageInfo(ROOT);
 const pkg = JSON.parse(readFileSync(join(ROOT, 'package.json'), 'utf8'));
+const chunkLimit = pkg.config?.smokeChunkSizeWarningLimit ?? 500;
 
 /** `npm run` 이 부른 npm 을 그대로 쓴다(없으면 PATH 의 npm). */
 function npm(args, options = {}) {
@@ -89,7 +93,8 @@ console.log(
 );
 
 console.log('== 가져오는 패키지');
-const BARE = /\b(?:from|import)\s*\(?\s*['"]([^'"./][^'"]*)['"]/g;
+// 패키지 이름에는 공백이 없다(묶인 Emscripten 글루의 `"…from " + size + "…"` 같은 문자열을 거른다).
+const BARE = /\b(?:from|import)\s*\(?\s*['"]([^'"./\s][^'"\s]*)['"]/g;
 const missing = new Set();
 for (const file of walk(join(ROOT, 'dist-lib')).filter(f => f.endsWith('.js'))) {
   for (const match of readFileSync(file, 'utf8').matchAll(BARE)) {
@@ -127,9 +132,11 @@ const specifiers = Object.keys(pkg.exports)
 writeFileSync(
   join(SMOKE, 'main.ts'),
   [
-    ...specifiers.map((s, i) => `import * as entry${i} from '${s}';`),
+    // 소비자처럼 진입점을 늦게 읽는다(편집기는 첫 화면에 들지 않는다). 덩어리가 진입점마다 나뉜다.
     `import '${info.name}/style.css';`,
-    `console.log(${specifiers.map((_, i) => `Object.keys(entry${i}).length`).join(', ')});`,
+    `void Promise.all([${specifiers.map(s => `import('${s}')`).join(', ')}]).then(entries =>`,
+    '  console.log(entries.map(entry => Object.keys(entry).length))',
+    ');',
     '',
   ].join('\n')
 );
@@ -160,16 +167,37 @@ execFileSync(
   [
     '--input-type=module',
     '-e',
-    // 소비자처럼 React 플러그인을 쓴다(의존성의 "use client" 지시문을 플러그인이 처리한다).
+    // 소비자처럼 빌드한다: React 플러그인(의존성의 "use client" 지시문을 처리한다)을 켜고, 의존성은
+    // 패키지마다 덩어리를 나눈다(한 덩어리가 Vite 의 500 kB 경고를 넘지 않는다).
     [
       "import {build} from 'vite';",
       "import react from '@vitejs/plugin-react';",
-      'await build({root: process.cwd(), configFile: false, logLevel: "warn", plugins: [react()]});',
-    ].join(' '),
+      'const vendor = id => {',
+      '  const m = /node_modules[\\\\/]((?:@[^\\\\/]+[\\\\/])?[^\\\\/]+)/.exec(id);',
+      "  return m ? 'vendor-' + m[1].replace(/[@\\\\/]/g, '-') : null;",
+      '};',
+      'await build({',
+      '  root: process.cwd(),',
+      '  configFile: false,',
+      "  logLevel: 'warn',",
+      '  plugins: [react()],',
+      `  build: {chunkSizeWarningLimit: ${chunkLimit}, rolldownOptions: {output: {codeSplitting: {groups: [{name: vendor, debugName: "vendor", test: /node_modules/}]}}}},`,
+      '});',
+    ].join('\n'),
   ],
   {cwd: SMOKE, stdio: 'inherit'}
 );
 const built = walk(join(SMOKE, 'dist'));
 console.log(`스모크 빌드: ${built.length}개 파일`);
+const browserSmoke = join(ROOT, 'scripts/pack-smoke-browser.mjs');
+if (existsSync(browserSmoke)) {
+  console.log('== 브라우저 스모크');
+  const {default: check} = await import(browserSmoke);
+  try {
+    await check({root: ROOT, smoke: SMOKE});
+  } catch (error) {
+    fail(error instanceof Error ? error.message : String(error));
+  }
+}
 rmSync(SMOKE, {recursive: true, force: true});
 console.log('pack:check 통과');
