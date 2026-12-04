@@ -1,11 +1,11 @@
-import {useEffect, useRef, useState, type ReactNode} from 'react';
+import {useEffect, useMemo, useRef, useState, type ReactNode} from 'react';
 
 import uPlot from 'uplot';
 
 import 'uplot/dist/uPlot.min.css';
 
 import {sysChartTheme} from '@/lib/chart-theme';
-import {alignedBuckets} from '@/lib/downsample';
+import {alignedBuckets, extent} from '@/lib/downsample';
 import {niceTicks} from '@/lib/scale';
 import {cn} from '@/ui/cn';
 
@@ -50,6 +50,8 @@ export interface TimeSeriesPlotProps {
 const Y_AXIS_SIZE = 52;
 const X_AXIS_SIZE = 24;
 const WHEEL_ZOOM = 1.2;
+/** Room left above and below a value scale's data, as a share of its span (uPlot's default). */
+const Y_PAD = 0.1;
 
 /**
  * Series line width, CSS px: one device pixel. The bucketed data zigzags
@@ -66,6 +68,9 @@ function lineWidth(): number {
  * data are min/max-bucketed to the plot width on every range change, so a
  * five-million-row series draws as fast as a short one (roadmap D7·D8). The
  * instance is rebuilt only when the channel set or layout changes.
+ *
+ * The value scales span each channel's whole series, so zooming and panning in
+ * time stretch and move the lines without rescaling them.
  */
 export default function TimeSeriesPlot({
   ts,
@@ -89,9 +94,12 @@ export default function TimeSeriesPlot({
   const wrapRef = useRef<HTMLDivElement | null>(null);
   const plotRef = useRef<uPlot | null>(null);
   const [area, setArea] = useState<PlotArea | null>(null);
+  // Whole-series extent of each channel: what its value scale is fitted to.
+  const extents = useMemo(() => channels.map(c => extent(c.values)), [channels]);
   const latest = useRef({
     ts,
     channels,
+    extents,
     range,
     timeZone,
     formatTick,
@@ -105,6 +113,7 @@ export default function TimeSeriesPlot({
     latest.current = {
       ts,
       channels,
+      extents,
       range,
       timeZone,
       formatTick,
@@ -167,8 +176,24 @@ export default function TimeSeriesPlot({
         range: () => [latest.current.range[0], latest.current.range[1]],
       },
     };
+    // A value scale covers the whole series of its channel (`only`), or of every
+    // channel on the shared axis. uPlot's own fit follows the points inside the
+    // view: zoomed in to a few points, one of them leaving the view on a zoom step
+    // rescales every line at once, and the lines to the points outside run off
+    // the plot.
+    const yRange = (only?: number): uPlot.Range.MinMax => {
+      let min = Infinity;
+      let max = -Infinity;
+      latest.current.extents.forEach((e, i) => {
+        if (!e || (only !== undefined && i !== only)) return;
+        min = Math.min(min, e[0]);
+        max = Math.max(max, e[1]);
+      });
+      return min <= max ? uPlot.rangeNum(min, max, Y_PAD, true) : [null, null];
+    };
     specs.forEach((_, i) => {
-      if (normalize || i === 0) scales[normalize ? `y${i}` : 'y'] = {auto: true};
+      if (normalize) scales[`y${i}`] = {auto: true, range: () => yRange(i)};
+      else if (i === 0) scales.y = {auto: true, range: () => yRange()};
     });
 
     const plot = new uPlot(
