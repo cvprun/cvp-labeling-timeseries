@@ -156,6 +156,9 @@ test('opens a demo sample from the empty state', async ({page}) => {
     page.getByRole('combobox', {name: '샘플'}).getByRole('option')
   ).toHaveCount(3);
   await expect(page.getByText('샘플 3개를 더했습니다.')).toBeVisible();
+  // 원본의 재실 · 빈 방 구간이 함께 붙는다. 첫 시리즈(occupancy-training)에는 41개가 있다.
+  await expect(page.getByText('라벨 117개를 불러왔습니다.')).toBeVisible();
+  await expect(page.getByText('라벨 41', {exact: true})).toBeVisible();
 });
 
 test('switches language and theme, and hides the sample status', async ({page}) => {

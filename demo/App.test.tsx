@@ -72,8 +72,9 @@ describe('App', () => {
       'occupancy-training.parquet',
       'occupancy-test.parquet',
       'occupancy-test2.parquet',
+      'occupancy.cvp.json',
     ]);
-    expect(fetchMock).toHaveBeenCalledTimes(3);
+    expect(fetchMock).toHaveBeenCalledTimes(4);
   });
 
   it('tells when a demo sample cannot be fetched', async () => {
