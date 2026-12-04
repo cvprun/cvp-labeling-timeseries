@@ -5,17 +5,17 @@
 
 ## 구조
 
-| 자리                    | 내용                                                                                                          |
-| ----------------------- | ------------------------------------------------------------------------------------------------------------- |
-| `demo/App.tsx`          | 화면 하나(라우터 없음). 위 띠 · 빈 화면 또는 편집기 · 클래스 창 · 지우기 확인 · 놓기 덮개 · 토스트를 조립한다 |
-| `demo/EditorScreen.tsx` | 편집기 화면. 처음 샘플을 열 때 늦게 읽는다(`React.lazy`)                                                      |
-| `demo/host/`            | 메모리 스토어(`store.ts`) · 변경 동작(`actions.ts`) · host 포트 구현(`host.ts`) · 시각 표시(`datetime.ts`)    |
-| `demo/intake/`          | 표 파일 → 시리즈. labeling.cvp.run 의 `lib/timeseries/{sources,schema,normalize,tz}.ts` 사본과 `ingest.ts`    |
-| `demo/cvp/`             | CVP 매니페스트 쓰기(`build.ts`) · 읽기(`parse.ts`)                                                            |
-| `demo/classes/`         | 클래스 창(이름 · 색 · 더하기 · 고치기 · 지우기)                                                               |
-| `demo/chrome/`          | 위 띠 · 빈 화면 · 놓기 · 내려받기 · 테마 · 떠나기 확인                                                        |
-| `demo/ui/`              | 단추 · 대화상자 · 입력 칸(라이브러리의 `ui/` 는 공개 진입점이 아니라 데모가 사본을 둔다)                      |
-| `demo/i18n/`            | 데모 문구(`demo` 네임스페이스, ko · en)와 편집기 문구 묶음(`editorTsI18n`) 등록                               |
+| 자리                    | 내용                                                                                                                                                    |
+| ----------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `demo/App.tsx`          | 화면 하나(라우터 없음). 위 띠 · 빈 화면 또는 편집기 · 클래스 창 · 지우기 확인 · 놓기 덮개 · 토스트를 조립한다                                           |
+| `demo/EditorScreen.tsx` | 편집기 화면. 처음 샘플을 열 때 늦게 읽는다(`React.lazy`)                                                                                                |
+| `demo/host/`            | 메모리 스토어(`store.ts`) · 변경 동작(`actions.ts`) · host 포트 구현(`host.ts`) · 시각 표시(`datetime.ts`)                                              |
+| `demo/intake/`          | 표 파일 → 시리즈. labeling.cvp.run 의 `lib/timeseries/{sources,schema,normalize,tz}.ts` 사본과 `ingest.ts`, 데모 샘플(`samples.ts` · `demo-samples.ts`) |
+| `demo/cvp/`             | CVP 매니페스트 쓰기(`build.ts`) · 읽기(`parse.ts`)                                                                                                      |
+| `demo/classes/`         | 클래스 창(이름 · 색 · 더하기 · 고치기 · 지우기)                                                                                                         |
+| `demo/chrome/`          | 위 띠(CVP 로고 · 언어 · 테마 · 저장소) · 샘플 고르기 · 빈 화면 · 놓기 · 내려받기 · 테마 · 떠나기 확인                                                   |
+| `demo/ui/`              | 단추 · 대화상자 · 입력 칸 · 선택 상자(라이브러리의 `ui/` 는 공개 진입점이 아니라 데모가 사본을 둔다)                                                    |
+| `demo/i18n/`            | 데모 문구(`demo` 네임스페이스, ko · en)와 편집기 문구 묶음(`editorTsI18n`) 등록                                                                         |
 
 ## 흐름
 
@@ -32,6 +32,27 @@
 샘플을 옮겨도 편집기를 다시 만들지 않는다(`EditorScreen` 의 `key` 는 `loadRevision` 뿐이다). labeling 의 화면과
 같다. CVP 를 읽으면 다시 만든다.
 
+## 위 띠
+
+왼쪽의 CVP 로고는 <https://www.cvp.run> 을 새 탭으로 연다(데모의 작업을 잃지 않게). 로고 도형은 labeling.cvp.run 의
+`CvpLogo.tsx` 에서 개발 배지를 뺀 사본이다(`demo/chrome/CvpLogo.tsx`). 오른쪽의 언어 · 테마는 아이콘만 보이는 선택
+상자(Radix Select, labeling.cvp.run 의 `Switchers.tsx` 와 같은 모양)이고 테마 아이콘은 고른 값(해 · 달 · 모니터)을
+따른다. 저장소 링크는 GitHub 마크다. lucide-react 1.x 는 상표 아이콘을 싣지 않으므로 이 마크만 Octicons(MIT)의 도형을
+`demo/chrome/Switchers.tsx` 에 둔다.
+
+## 데모 샘플
+
+샘플이 없으면 빈 화면이 "샘플로 해 보기" 카드를 보인다. 카드를 고르면 `public/samples/` 의 파일을 같은 출처에서
+받아(`fetch`) `File` 로 만든 뒤 놓은 파일과 같은 길(`ingestFiles`)로 넣는다. 그래서 CSP 는 `connect-src 'self'` 로
+충분하다. 받는 동안 카드가 돌고 다른 카드는 막히며, 받지 못하면 토스트로 알린다.
+
+목록은 `demo/intake/samples.ts`(저장소마다 다르다)이고 지금은 UCI Occupancy Detection(Parquet 3개) · UCI Appliances
+Energy(Parquet 1개) 두 묶음이다. 받기(`demo/intake/demo-samples.ts`)와 카드(`demo/chrome/SamplePicker.tsx`)는 세
+저장소에서 같은 파일이다. 파일은 labeling.cvp.run 의 공식 데이터셋(`public/official/`)에서 옮겼고, 저장소의 MIT 가
+아니라 원본의 라이선스를 따른다(`public/samples/LICENSES.md`). 카드는 출처 링크를 함께 보인다.
+`demo/intake/samples.test.ts` 가 목록의 파일이 있고 크기 합이 맞는지 본다. 라이브러리 빌드는 `public/` 을 옮기지
+않으므로(`copyPublicDir: false`) npm 패키지에는 들어가지 않는다.
+
 ## 경계
 
 | 자리         | 가져올 수 있는 것                                                                  |
@@ -46,9 +67,12 @@ ESLint `no-restricted-imports` 가 편집 중에 알리고, `src/boundary.test.t
 
 ## 덩어리
 
-첫 화면(빈 화면 · 샘플 목록)은 React 와 데모 코드(~425 kB)를 받는다. 편집기 화면(~240 kB)과 시계열 lib 은 처음
-샘플을 열 때 받는다. 모든 덩어리가 Vite 의 500 kB 경고 아래라 `package.json` 의 `config.demoChunks` 를 두지 않는다
-(`vite.config.ts` 는 세 저장소에서 같은 파일이고, 2D · 3D 는 이 값으로 캔버스 라이브러리를 떼어 낸다).
+첫 화면(빈 화면)은 React(~220 kB) · 선택 상자(~90 kB) · 데모 코드(~185 kB)를 받는다. 편집기 화면(~180 kB)과 시계열 lib
+은 처음 샘플을 열 때 받는다. 위 띠의 언어 · 테마 선택 상자(Radix Select)가 들어오며 한 덩어리가 Vite 의 500 kB 경고에
+닿을 만큼 커져(~495 kB), `package.json` 의 `config.demoChunks` 로 선택 상자(`select`: `@radix-ui/react-select` ·
+`@radix-ui/react-popper` · `@floating-ui`)를 뗀다. 덩어리를 하나라도 떼면 React 도 따로
+떨어진다(`scripts/package-info.mjs`). 첫 화면이 받는 양은 그대로다. `vite.config.ts` 는 세 저장소에서 같은 파일이고, 2D
+· 3D 는 이 값으로 캔버스 라이브러리를 떼어 낸다.
 
 ## 부수 효과
 

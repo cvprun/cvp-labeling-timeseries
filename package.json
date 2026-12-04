@@ -125,6 +125,13 @@
   },
   "config": {
     "devPort": 48911,
-    "previewPort": 48921
+    "previewPort": 48921,
+    "demoChunks": {
+      "select": [
+        "@radix-ui/react-select",
+        "@radix-ui/react-popper",
+        "@floating-ui"
+      ]
+    }
   }
 }

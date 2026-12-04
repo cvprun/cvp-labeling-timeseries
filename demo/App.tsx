@@ -24,6 +24,7 @@ import {useLeaveGuard} from '~/chrome/useLeaveGuard';
 import {buildCvp, cvpFileName} from '~/cvp/build';
 import {clearAll, markExported, openSample} from '~/host/actions';
 import {demoStore} from '~/host/store';
+import {fetchSampleSet, type DemoSampleSet} from '~/intake/demo-samples';
 import type {IngestSummary} from '~/intake/ingest';
 
 type T = ReturnType<typeof useTranslation>['t'];
@@ -69,14 +70,20 @@ export default function App() {
 
   useLeaveGuard(state.dirtySinceExport);
 
-  const onFiles = useCallback(
-    (files: File[]) => {
-      void loadIngest()
+  const ingest = useCallback(
+    (files: File[]) =>
+      loadIngest()
         .then(({ingestFiles}) => ingestFiles(demoStore, files))
-        .then(summary => announce(summary, t));
-    },
+        .then(summary => announce(summary, t)),
     [t]
   );
+  const onFiles = useCallback((files: File[]) => void ingest(files), [ingest]);
+  const pickSample = (set: DemoSampleSet) =>
+    fetchSampleSet(set)
+      .then(ingest)
+      .catch(() => {
+        toast.error(t('demoSamples.failed', {name: set.name}));
+      });
   const {dragging} = useFileDrop(onFiles);
 
   const exportCvp = (sampleId?: string) => {
@@ -115,7 +122,7 @@ export default function App() {
             />
           </Suspense>
         ) : (
-          <EmptyState onAddFiles={addFiles} />
+          <EmptyState onAddFiles={addFiles} onPickSample={pickSample} />
         )}
       </main>
       <input
