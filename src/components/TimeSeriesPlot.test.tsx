@@ -6,6 +6,10 @@ import TimeSeriesPlot from '@/components/TimeSeriesPlot';
 interface FakeOpts {
   series: Array<{scale?: string}>;
   scales: {x: {range: () => number[]}};
+  axes: Array<{
+    splits?: (u: unknown) => number[];
+    values?: (u: unknown, splits: number[]) => string[];
+  }>;
   hooks?: {ready?: Array<(u: unknown) => void>};
 }
 
@@ -93,5 +97,49 @@ describe('TimeSeriesPlot', () => {
     expect(plot.opts.series.slice(1).map(s => s.scale)).toEqual(['y', 'y']);
     // ready 훅이 microtask 로 plot 영역을 알려 state 를 바꾼다 — 그 갱신을 흘려보낸다.
     await act(async () => {});
+  });
+
+  describe('time axis labels', () => {
+    const DAY = 86_400_000;
+    const WEEK_START = Date.UTC(2026, 0, 5);
+
+    async function xAxisOf(range: [number, number], timeZone: string) {
+      render(
+        <TimeSeriesPlot
+          ts={ts}
+          channels={[{name: 'a', color: '#000', values}]}
+          range={range}
+          height={200}
+          timeZone={timeZone}
+          formatTick={(ms, dayStart) => `${dayStart ? 'date' : 'clock'}:${ms}`}
+        />
+      );
+      await act(async () => {});
+      const plot = instances[instances.length - 1];
+      const axis = plot.opts.axes[0];
+      const draw = () => axis.values!(plot, axis.splits!(plot));
+      return {draw};
+    }
+
+    it('labels every midnight of a week-long range with its date', async () => {
+      const {draw} = await xAxisOf([WEEK_START, WEEK_START + 7 * DAY], 'UTC');
+      // The last midnight sits at the right edge of the range.
+      expect(draw()).toEqual(
+        Array.from({length: 8}, (_, day) => `date:${WEEK_START + day * DAY}`)
+      );
+    });
+
+    it('labels a redraw with a handful of time-zone lookups', async () => {
+      const {draw} = await xAxisOf([WEEK_START, WEEK_START + 7 * DAY], 'Asia/Seoul');
+      const lookups = vi.spyOn(Intl.DateTimeFormat.prototype, 'formatToParts');
+      try {
+        const labels = draw();
+        expect(labels.length).toBeGreaterThan(0);
+        // Once per tick, not once per tick for every label (tens of thousands).
+        expect(lookups.mock.calls.length).toBeLessThan(200);
+      } finally {
+        lookups.mockRestore();
+      }
+    });
   });
 });

@@ -132,6 +132,17 @@ export default function TimeSeriesPlot({
       latest.current.onArea?.(next);
     };
 
+    // The x ticks of the range being drawn, at the plot's width.
+    const xTicks = (u: uPlot) => {
+      const [from, to] = latest.current.range;
+      return niceTicks(
+        from,
+        to,
+        u.bbox.width / (window.devicePixelRatio || 1),
+        latest.current.timeZone
+      );
+    };
+
     const scales: uPlot.Scales = {
       x: {
         time: false,
@@ -162,22 +173,15 @@ export default function TimeSeriesPlot({
             stroke: theme.axis,
             grid: {stroke: theme.grid, width: 1},
             ticks: {show: false},
-            splits: u => {
-              const [from, to] = latest.current.range;
-              return niceTicks(
-                from,
-                to,
-                u.bbox.width / (window.devicePixelRatio || 1),
-                latest.current.timeZone
-              ).map(t => t.ms);
+            splits: u => xTicks(u).map(t => t.ms),
+            // The labels read `dayStart` from the same tick list, built once per
+            // redraw. Time-zone lookups are slow, and this runs on every zoom step.
+            values: (u, splits) => {
+              const dayStart = new Map(xTicks(u).map(t => [t.ms, t.dayStart]));
+              return splits.map(ms =>
+                latest.current.formatTick(ms, dayStart.get(ms) ?? false)
+              );
             },
-            values: (_u, splits) =>
-              splits.map(ms => {
-                const [from, to] = latest.current.range;
-                const ticks = niceTicks(from, to, 1e6, latest.current.timeZone);
-                const dayStart = ticks.find(t => t.ms === ms)?.dayStart ?? false;
-                return latest.current.formatTick(ms, dayStart);
-              }),
           },
           {
             scale: normalize ? 'y0' : 'y',
