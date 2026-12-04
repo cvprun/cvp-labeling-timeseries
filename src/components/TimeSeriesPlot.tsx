@@ -52,6 +52,16 @@ const X_AXIS_SIZE = 24;
 const WHEEL_ZOOM = 1.2;
 
 /**
+ * Series line width, CSS px: one device pixel. The bucketed data zigzags
+ * between each pixel's min and max, and a stroke any wider than a device pixel
+ * takes hundreds of ms to rasterize on such a path (on a GPU as well), so every
+ * zoom step stalls.
+ */
+function lineWidth(): number {
+  return 1 / (window.devicePixelRatio || 1);
+}
+
+/**
  * uPlot line chart of one or more channels over a controlled time range. The
  * data are min/max-bucketed to the plot width on every range change, so a
  * five-million-row series draws as fast as a short one (roadmap D7·D8). The
@@ -143,6 +153,13 @@ export default function TimeSeriesPlot({
       );
     };
 
+    // The device pixel ratio changes with browser zoom or another display, and
+    // uPlot resizes when it does: keep the lines one device pixel wide.
+    const syncLineWidth = (u: uPlot) => {
+      const width = lineWidth();
+      for (let i = 1; i < u.series.length; i++) u.series[i].width = width;
+    };
+
     const scales: uPlot.Scales = {
       x: {
         time: false,
@@ -197,14 +214,14 @@ export default function TimeSeriesPlot({
             label: spec.name,
             scale: normalize ? `y${i}` : 'y',
             stroke: spec.color,
-            width: i === 0 ? 1.5 : 1.2,
+            width: lineWidth(),
             spanGaps: false,
             points: {show: false},
           })),
         ],
         hooks: {
           ready: [reportArea],
-          setSize: [reportArea],
+          setSize: [syncLineWidth, reportArea],
           setCursor: [
             u => {
               const left = u.cursor.left;
