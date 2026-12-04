@@ -51,11 +51,14 @@ manifest 를 `scripts/official-cvp.mjs` 로 바꾼 것이다(클래스 번호를
 남긴다). 한 줄 JSON 이라 Prettier 는 `public/samples/` 를 보지 않는다(`.prettierignore`).
 
 목록은 `demo/intake/samples.ts`(저장소마다 다르다)이고 지금은 UCI Occupancy Detection(Parquet 3개, 재실 · 빈 방 구간
-라벨 117개) · UCI Appliances Energy(Parquet 1개, 라벨 없음) 두 묶음이다. 받기(`demo/intake/demo-samples.ts`)와
-카드(`demo/chrome/SamplePicker.tsx`)는 세 저장소에서 같은 파일이다. 파일은 labeling.cvp.run 의 공식
-데이터셋(`public/official/`)에서 옮겼고, 저장소의 MIT 가 아니라 원본의 라이선스를 따른다(`public/samples/LICENSES.md`).
-카드는 출처 링크를 함께 보인다. `demo/intake/samples.test.ts` 가 목록의 파일이 있고 크기 합이 맞는지 본다. 라이브러리
-빌드는 `public/` 을 옮기지 않으므로(`copyPublicDir: false`) npm 패키지에는 들어가지 않는다.
+라벨 117개) · UCI Appliances Energy(Parquet 1개, 라벨 없음) · UCI Air Quality(Parquet 1개, 라벨 없음) 세 묶음이다.
+받기(`demo/intake/demo-samples.ts`)와 카드(`demo/chrome/SamplePicker.tsx`)는 세 저장소에서 같은 파일이다. 앞의 둘은
+labeling.cvp.run 의 공식 데이터셋(`public/official/`)에서 옮겼다. Air Quality 는 공식 데이터셋에 없어 UCI 원본 CSV 를
+`scripts/air-quality-sample.mjs` 로 같은 규약(열 0 `ts` · 채널 DOUBLE · 메타 `cvp.ts`)의 Parquet 로 바꿨다. 원본 시계는
+서머타임을 따르지 않아 고정 UTC+1(`Etc/GMT-1`)로 읽고, 9할이 결측인 `NMHC(GT)` 는 뺐다. 파일은 저장소의 MIT 가 아니라
+원본의 라이선스를 따른다(`public/samples/LICENSES.md`). 카드는 출처 링크를 함께 보인다. `demo/intake/samples.test.ts` 가
+목록의 파일이 있고 크기 합이 맞는지 본다. 라이브러리 빌드는 `public/` 을 옮기지 않으므로(`copyPublicDir: false`) npm
+패키지에는 들어가지 않는다.
 
 ## 경계
 

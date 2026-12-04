@@ -88,7 +88,8 @@
     "failed": "Could not open the {{name}} sample.",
     "sets": {
       "occupancy": "Three series of office temperature, humidity, light and CO₂, sampled every minute, with occupied and vacant ranges.",
-      "appliances": "About four and a half months of household appliance energy and room climate, every 10 minutes."
+      "appliances": "About four and a half months of household appliance energy and room climate, every 10 minutes.",
+      "airQuality": "About a year of hourly readings from 12 gas sensor and analyzer channels at an Italian roadside."
     }
   }
 }

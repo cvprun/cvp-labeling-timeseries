@@ -18,7 +18,7 @@ ranges, events and fixed-size windows in your browser. Files never leave your de
   (folders too) or use **Add files**. Columns are profiled automatically: the time column, an optional
   series id column (one sample per series) and the numeric channels. Without a time column, the row
   number is used as time.
-- **Samples**: with nothing loaded, pick a bundled sample (UCI Occupancy Detection and UCI Appliances Energy) to start right away; samples that come with labels open with them.
+- **Samples**: with nothing loaded, pick a bundled sample (UCI Occupancy Detection, UCI Appliances Energy and UCI Air Quality) to start right away; samples that come with labels open with them.
 - **Classes**: open **Classes** (or the link the editor shows when there are none) to add, rename,
   recolor and delete classes. Keys 1–9 pick a class in the editor.
 - **Memory only**: everything lives in the tab. Reloading or closing it loses the work, and the

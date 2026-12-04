@@ -161,6 +161,20 @@ test('opens a demo sample from the empty state', async ({page}) => {
   await expect(page.getByText('라벨 41', {exact: true})).toBeVisible();
 });
 
+test('opens the Air Quality sample with its twelve channels', async ({page}) => {
+  await page.goto('/');
+  await page.getByRole('button', {name: /UCI Air Quality/}).click();
+  await waitForEditor(page);
+  await expect(page.getByText('샘플 1개를 더했습니다.')).toBeVisible();
+  await expect(
+    page.getByRole('combobox', {name: '샘플'}).locator('option:checked')
+  ).toHaveText('air-quality.parquet');
+  // 원본 13개 중 9할이 결측인 NMHC(GT) 를 뺀 12개.
+  await expect(
+    page.getByRole('checkbox', {name: /^(CO|PT08|C6H6|NOx|NO2|T|RH|AH)\b/})
+  ).toHaveCount(12);
+});
+
 test('switches language and theme, and hides the sample status', async ({page}) => {
   await page.goto('/');
   await page.getByTestId('file-input').setInputFiles(fixture('press.csv'));
